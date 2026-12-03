@@ -4,13 +4,11 @@
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
-    "api": "npm --prefix server start",
-    "api:dev": "npm --prefix server run dev",
+    "backend": "cd backend && ./mvnw spring-boot:run",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
-    "test:api": "npm --prefix server test",
-    "postinstall": "npm --prefix server install"
+    "test:backend": "cd backend && ./mvnw test"
   },
   "private": true,
   "packageManager": "npm@10.9.9",

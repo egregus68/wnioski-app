@@ -1,5 +1,5 @@
 <div class="naglowek">
-  <h1>Wnioski</h1>
+  <h1>{{ auth.rozpatruje() ? 'Wnioski' : 'Moje wnioski' }}</h1>
   <a class="btn btn-primary" routerLink="/wnioski/nowy">+ Nowy wniosek</a>
 </div>
 

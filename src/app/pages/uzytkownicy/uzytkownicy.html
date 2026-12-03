@@ -1,0 +1,113 @@
+<div class="naglowek">
+  <h1>Użytkownicy</h1>
+  <button type="button" class="btn btn-primary" (click)="pokazFormularz.set(!pokazFormularz())">
+    {{ pokazFormularz() ? 'Anuluj' : '+ Nowy użytkownik' }}
+  </button>
+</div>
+
+@if (blad(); as b) {
+  <div class="alert" role="alert">{{ b }}</div>
+}
+
+@if (pokazFormularz()) {
+  <form class="karta" [formGroup]="form" (ngSubmit)="dodaj()" novalidate>
+    <h2>Nowy użytkownik</h2>
+    <div class="siatka">
+      <label class="pole">
+        <span>Login *</span>
+        <input formControlName="login" autocomplete="off" />
+        @if (blad_('login') || bledyPol()['login']) {
+          <small class="err">{{ bledyPol()['login'] ?? '3–50 znaków: małe litery, cyfry, . _ -' }}</small>
+        }
+      </label>
+      <label class="pole">
+        <span>Hasło startowe *</span>
+        <input type="password" formControlName="haslo" autocomplete="new-password" />
+        @if (blad_('haslo')) { <small class="err">Hasło musi mieć co najmniej 8 znaków.</small> }
+      </label>
+      <label class="pole">
+        <span>Imię *</span>
+        <input formControlName="imie" />
+        @if (blad_('imie')) { <small class="err">Imię jest wymagane.</small> }
+      </label>
+      <label class="pole">
+        <span>Nazwisko *</span>
+        <input formControlName="nazwisko" />
+        @if (blad_('nazwisko')) { <small class="err">Nazwisko jest wymagane.</small> }
+      </label>
+      <label class="pole">
+        <span>E-mail *</span>
+        <input type="email" formControlName="email" />
+        @if (blad_('email')) { <small class="err">Niepoprawny adres e-mail.</small> }
+      </label>
+      <label class="pole">
+        <span>Dział</span>
+        <select formControlName="dzial">
+          <option value="">—</option>
+          @for (d of dzialy; track d) { <option [value]="d">{{ d }}</option> }
+        </select>
+      </label>
+      <label class="pole">
+        <span>Rola *</span>
+        <select formControlName="rola">
+          @for (r of listaRol; track r[0]) { <option [value]="r[0]">{{ r[1] }}</option> }
+        </select>
+      </label>
+    </div>
+    <div class="akcje">
+      <button type="submit" class="btn btn-primary" [disabled]="zapisywanie()">Dodaj użytkownika</button>
+    </div>
+  </form>
+}
+
+<div class="karta tabela-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Login</th>
+        <th>Imię i nazwisko</th>
+        <th>E-mail</th>
+        <th>Dział</th>
+        <th>Rola</th>
+        <th>Status</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (u of uzytkownicy(); track u.login) {
+        <tr [class.nieaktywny]="!u.aktywny">
+          <td>{{ u.login }}</td>
+          <td>{{ u.imie }} {{ u.nazwisko }}</td>
+          <td>{{ u.email }}</td>
+          <td>{{ u.dzial ?? '—' }}</td>
+          <td>
+            <select
+              [attr.aria-label]="'Rola użytkownika ' + u.login"
+              [disabled]="u.login === ja()?.login"
+              (change)="zmienRole(u, $any($event.target).value)"
+            >
+              @for (r of listaRol; track r[0]) {
+                <option [value]="r[0]" [selected]="r[0] === u.rola">{{ r[1] }}</option>
+              }
+            </select>
+          </td>
+          <td>
+            <span class="status" [attr.data-status]="u.aktywny ? 'zaakceptowany' : 'odrzucony'">
+              {{ u.aktywny ? 'Aktywny' : 'Nieaktywny' }}
+            </span>
+          </td>
+          <td>
+            <div class="akcje-wiersza">
+            <button type="button" class="btn btn-maly" (click)="resetujHaslo(u)">Hasło</button>
+            @if (u.login !== ja()?.login) {
+              <button type="button" class="btn btn-maly" (click)="przelaczAktywnosc(u)">
+                {{ u.aktywny ? 'Dezaktywuj' : 'Aktywuj' }}
+              </button>
+            }
+            </div>
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>

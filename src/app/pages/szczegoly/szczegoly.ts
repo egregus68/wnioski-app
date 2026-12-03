@@ -8,6 +8,7 @@ import {
   StatusWniosku,
   TYPY_WNIOSKOW,
 } from '../../models/wniosek';
+import { AuthService } from '../../auth/auth.service';
 import { BladApi, WnioskiService } from '../../services/wnioski.service';
 
 @Component({
@@ -20,6 +21,7 @@ export class Szczegoly implements OnInit {
 
   private readonly service = inject(WnioskiService);
   private readonly router = inject(Router);
+  private readonly auth = inject(AuthService);
 
   protected readonly typy = TYPY_WNIOSKOW;
   protected readonly statusy = STATUSY;
@@ -29,9 +31,13 @@ export class Szczegoly implements OnInit {
   protected readonly ladowanie = signal(true);
   protected readonly zapisywanie = signal(false);
   protected readonly blad = signal<BladApi | null>(null);
+  /** Autor może edytować, składać i usuwać swoje szkice. */
+  protected readonly mojWniosek = computed(() => this.wniosek()?.autor.login === this.auth.uzytkownik()?.login);
+  /** Rozpatrujący/administrator rozpatruje cudze wnioski (nie własne). */
+  protected readonly mogeRozpatrywac = computed(() => this.auth.rozpatruje() && !this.mojWniosek());
   protected readonly mozliweStatusy = computed(() => {
     const w = this.wniosek();
-    return w ? PRZEJSCIA[w.status].filter((s) => s !== 'zlozony') : [];
+    return w && this.mogeRozpatrywac() ? PRZEJSCIA[w.status].filter((s) => s !== 'zlozony') : [];
   });
   protected readonly komentarz = signal('');
 

@@ -20,7 +20,7 @@
 
   <div class="akcje-lewo no-print">
     <a class="btn" routerLink="/wnioski">← Lista</a>
-    @if (w.status === 'szkic') {
+    @if (w.status === 'szkic' && mojWniosek()) {
       <a class="btn btn-primary" [routerLink]="['/wnioski', w.id, 'edycja']">Edytuj / złóż</a>
       <button type="button" class="btn btn-danger" [disabled]="zapisywanie()" (click)="usun()">Usuń</button>
     }
@@ -32,6 +32,7 @@
       <section class="karta">
         <h2>Szczegóły</h2>
         <dl class="dane">
+          <dt>Złożony przez</dt><dd>{{ w.autor.imieNazwisko }} ({{ w.autor.login }})</dd>
           <dt>Priorytet</dt><dd>{{ priorytety[w.priorytet] }}</dd>
           @if (w.kwota !== null) {
             <dt>Kwota</dt><dd>{{ w.kwota | number: '1.2-2' }} zł</dd>
@@ -94,7 +95,7 @@
           @for (h of w.historia.slice().reverse(); track $index) {
             <li>
               <span class="status" [attr.data-status]="h.status">{{ statusy[h.status] }}</span>
-              <small class="hint">{{ h.data | date: 'dd.MM.yyyy HH:mm' }}</small>
+              <small class="hint">{{ h.data | date: 'dd.MM.yyyy HH:mm' }} · {{ h.autor }}</small>
               <p>{{ h.komentarz }}</p>
             </li>
           }

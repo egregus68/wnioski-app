@@ -1,0 +1,33 @@
+spring:
+  application:
+    name: wnioski-backend
+  datasource:
+    url: ${DB_URL:jdbc:h2:file:./data/wnioski}
+    username: ${DB_USER:sa}
+    password: ${DB_PASSWORD:}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    properties:
+      hibernate:
+        default_batch_fetch_size: 50
+  h2:
+    console:
+      # Konsola H2 pod /h2-console — dostępna tylko po zalogowaniu jako administrator.
+      enabled: ${H2_CONSOLE:true}
+
+server:
+  port: ${PORT:8080}
+  servlet:
+    session:
+      timeout: 30m
+      cookie:
+        http-only: true
+        same-site: lax
+
+app:
+  # Konta demonstracyjne zakładane przy pierwszym starcie (hasło: Haslo123!).
+  dane-demo: ${DANE_DEMO:true}
+  # Zbudowany frontend (npm run build w katalogu głównym repozytorium).
+  frontend-katalog: ${FRONTEND_DIR:../dist/wnioski-app/browser}

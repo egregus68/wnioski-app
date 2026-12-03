@@ -5,6 +5,8 @@ import { provideRouter } from '@angular/router';
 import { App } from './app';
 import { DaneWniosku, Wniosek } from './models/wniosek';
 import { BladApi, WnioskiService } from './services/wnioski.service';
+import { AuthService } from './auth/auth.service';
+import { Uzytkownik } from './auth/uzytkownik';
 
 const dane: DaneWniosku = {
   typ: 'sprzet',
@@ -23,18 +25,75 @@ const wniosek = (nadpisz: Partial<Wniosek> = {}): Wniosek => ({
   id: 'a1',
   numer: 'WN/0001/2026',
   status: 'zlozony',
+  autor: { login: 'jan', imieNazwisko: 'Jan Kowalski' },
   utworzono: '2026-12-01T10:00:00Z',
   zaktualizowano: '2026-12-01T10:00:00Z',
   historia: [],
   ...nadpisz,
 });
 
+const anna: Uzytkownik = {
+  login: 'anna',
+  imie: 'Anna',
+  nazwisko: 'Nowak',
+  email: 'anna@example.com',
+  dzial: 'HR',
+  rola: 'ROZPATRUJACY',
+  aktywny: true,
+};
+
 describe('App', () => {
-  it('renderuje nawigację', async () => {
-    TestBed.configureTestingModule({ imports: [App], providers: [provideRouter([])] });
+  it('renderuje logo, a po zalogowaniu dane użytkownika', async () => {
+    TestBed.configureTestingModule({
+      imports: [App],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    });
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
-    expect((fixture.nativeElement as HTMLElement).querySelector('.logo')?.textContent).toContain('e-Wnioski');
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.logo')?.textContent).toContain('e-Wnioski');
+    expect(el.querySelector('.konto')).toBeNull();
+
+    const p = TestBed.inject(AuthService).sprawdzSesje();
+    TestBed.inject(HttpTestingController).expectOne('/api/auth/me').flush(anna);
+    await p;
+    await fixture.whenStable();
+    expect(el.querySelector('.kto')?.textContent).toContain('Rozpatrujący');
+  });
+});
+
+describe('AuthService', () => {
+  let auth: AuthService;
+  let http: HttpTestingController;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    auth = TestBed.inject(AuthService);
+    http = TestBed.inject(HttpTestingController);
+  });
+  afterEach(() => http.verify());
+
+  it('loguje formularzem i ustawia role', async () => {
+    const p = auth.zaloguj('anna', 'Haslo123!');
+    http.expectOne('/api/auth/csrf').flush(null, { status: 204, statusText: 'No Content' });
+    await Promise.resolve();
+    const req = http.expectOne('/api/auth/login');
+    expect(req.request.body.toString()).toBe('login=anna&haslo=Haslo123!');
+    req.flush(anna);
+    await p;
+    expect(auth.rozpatruje()).toBe(true);
+    expect(auth.admin()).toBe(false);
+  });
+
+  it('zwraca komunikat serwera przy błędnym haśle', async () => {
+    const p = auth.zaloguj('anna', 'zle');
+    http.expectOne('/api/auth/csrf').flush(null, { status: 204, statusText: 'No Content' });
+    await Promise.resolve();
+    http
+      .expectOne('/api/auth/login')
+      .flush({ blad: 'Niepoprawny login lub hasło.' }, { status: 401, statusText: 'Unauthorized' });
+    await expect(p).rejects.toThrow('Niepoprawny login lub hasło.');
+    expect(auth.zalogowany()).toBe(false);
   });
 });
 

@@ -14,6 +14,13 @@ export interface WpisHistorii {
   data: string;
   status: StatusWniosku;
   komentarz: string;
+  /** Imię i nazwisko osoby, która dokonała zmiany. */
+  autor: string;
+}
+
+export interface AutorWniosku {
+  login: string;
+  imieNazwisko: string;
 }
 
 export interface Wniosek {
@@ -29,6 +36,7 @@ export interface Wniosek {
   dataDo: string | null;
   zalaczniki: string[];
   status: StatusWniosku;
+  autor: AutorWniosku;
   utworzono: string;
   zaktualizowano: string;
   historia: WpisHistorii[];

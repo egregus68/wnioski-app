@@ -121,3 +121,15 @@ tbody tr:last-child td { border-bottom: 0; }
   :root { background: #fff; }
   .karta { border: 0; padding: 0; }
 }
+
+.topbar .konto { margin-left: auto; display: flex; align-items: center; gap: 0.75rem; }
+.topbar .kto { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.2; font-size: 0.9rem; }
+.topbar .kto small { opacity: 0.8; }
+.btn-jasny { background: transparent; color: #fff; border-color: rgba(255, 255, 255, 0.5); &:hover { background: rgba(255, 255, 255, 0.15); } }
+.logowanie { display: flex; justify-content: center; padding-top: 4rem;
+  form { width: 100%; max-width: 380px; display: grid; gap: 1rem; padding: 2rem; }
+}
+.alert-info { background: #e3edfb; color: var(--kolor); border-color: #bcd2f3; }
+.akcje-wiersza { display: flex; gap: 0.4rem; justify-content: flex-end; }
+tr.nieaktywny td { color: var(--szary); }
+td select { width: auto; padding: 0.3rem 0.5rem; }

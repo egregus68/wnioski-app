@@ -2,6 +2,7 @@ import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { STATUSY, StatusWniosku, TYPY_WNIOSKOW, TypWniosku, entries } from '../../models/wniosek';
+import { AuthService } from '../../auth/auth.service';
 import { WnioskiService } from '../../services/wnioski.service';
 
 @Component({
@@ -11,6 +12,7 @@ import { WnioskiService } from '../../services/wnioski.service';
 })
 export class Lista {
   private readonly service = inject(WnioskiService);
+  protected readonly auth = inject(AuthService);
 
   protected readonly typy = TYPY_WNIOSKOW;
   protected readonly statusy = STATUSY;

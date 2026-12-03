@@ -1,0 +1,25 @@
+<div class="logowanie">
+  <form class="karta" [formGroup]="form" (ngSubmit)="zaloguj()" novalidate>
+    <h1>Logowanie</h1>
+    <p class="hint">Zaloguj się, aby składać i przeglądać wnioski.</p>
+
+    @if (blad(); as b) {
+      <div class="alert" role="alert">{{ b }}</div>
+    } @else if (wygasla()) {
+      <div class="alert alert-info" role="status">Sesja wygasła. Zaloguj się ponownie.</div>
+    }
+
+    <label class="pole">
+      <span>Login</span>
+      <input formControlName="login" autocomplete="username" autofocus />
+    </label>
+    <label class="pole">
+      <span>Hasło</span>
+      <input type="password" formControlName="haslo" autocomplete="current-password" />
+    </label>
+
+    <button type="submit" class="btn btn-primary" [disabled]="trwa()">
+      {{ trwa() ? 'Logowanie…' : 'Zaloguj się' }}
+    </button>
+  </form>
+</div>

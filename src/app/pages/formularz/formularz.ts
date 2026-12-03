@@ -13,6 +13,7 @@ import {
   Priorytet,
   entries,
 } from '../../models/wniosek';
+import { AuthService } from '../../auth/auth.service';
 import { BladApi, WnioskiService } from '../../services/wnioski.service';
 import { okresValidator, telefonValidator } from '../../validators/wniosek.validators';
 
@@ -28,6 +29,7 @@ export class Formularz implements OnInit {
   private readonly fb = inject(FormBuilder).nonNullable;
   private readonly service = inject(WnioskiService);
   private readonly router = inject(Router);
+  private readonly auth = inject(AuthService);
 
   protected readonly listaTypow = entries(TYPY_WNIOSKOW);
   protected readonly listaPriorytetow = entries(PRIORYTETY);
@@ -77,11 +79,21 @@ export class Formularz implements OnInit {
 
   async ngOnInit(): Promise<void> {
     const id = this.id();
-    if (!id) return;
+    if (!id) {
+      const u = this.auth.uzytkownik();
+      if (u)
+        this.form.controls.wnioskodawca.patchValue({
+          imie: u.imie,
+          nazwisko: u.nazwisko,
+          email: u.email,
+          dzial: u.dzial ?? '',
+        });
+      return;
+    }
     this.wczytywanie.set(true);
     try {
       const w = await this.service.pobierz(id);
-      if (w.status !== 'szkic') {
+      if (w.status !== 'szkic' || w.autor.login !== this.auth.uzytkownik()?.login) {
         this.router.navigate(['/wnioski', w.id]);
         return;
       }
