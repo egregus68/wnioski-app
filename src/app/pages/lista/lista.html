@@ -1,0 +1,86 @@
+<div class="naglowek">
+  <h1>Wnioski</h1>
+  <a class="btn btn-primary" routerLink="/wnioski/nowy">+ Nowy wniosek</a>
+</div>
+
+<div class="kafelki">
+  <button type="button" class="kafelek" [class.aktywny]="filtrStatus() === ''" (click)="filtrStatus.set('')">
+    <span class="liczba">{{ wszystkich() }}</span>
+    <span>Wszystkie</span>
+  </button>
+  @for (s of listaStatusow; track s[0]) {
+    <button
+      type="button"
+      class="kafelek"
+      [class.aktywny]="filtrStatus() === s[0]"
+      (click)="filtrStatus.set(s[0])"
+    >
+      <span class="liczba">{{ liczniki()[s[0]] ?? 0 }}</span>
+      <span>{{ s[1] }}</span>
+    </button>
+  }
+</div>
+
+<div class="filtry karta">
+  <input
+    type="search"
+    placeholder="Szukaj po numerze, tytule lub wnioskodawcy…"
+    aria-label="Szukaj"
+    [value]="szukaj()"
+    (input)="szukaj.set($any($event.target).value)"
+  />
+  <select aria-label="Typ wniosku" [value]="filtrTyp()" (change)="filtrTyp.set($any($event.target).value)">
+    <option value="">Wszystkie typy</option>
+    @for (t of listaTypow; track t[0]) {
+      <option [value]="t[0]">{{ t[1] }}</option>
+    }
+  </select>
+  <select aria-label="Status" [value]="filtrStatus()" (change)="filtrStatus.set($any($event.target).value)">
+    <option value="">Wszystkie statusy</option>
+    @for (s of listaStatusow; track s[0]) {
+      <option [value]="s[0]">{{ s[1] }}</option>
+    }
+  </select>
+  <button type="button" class="btn" (click)="wyczysc()">Wyczyść</button>
+</div>
+
+@if (wnioski().length) {
+  <div class="karta tabela-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Numer</th>
+          <th>Tytuł</th>
+          <th>Typ</th>
+          <th>Wnioskodawca</th>
+          <th class="num">Kwota</th>
+          <th>Status</th>
+          <th>Aktualizacja</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (w of wnioski(); track w.id) {
+          <tr>
+            <td><a [routerLink]="['/wnioski', w.id]">{{ w.numer }}</a></td>
+            <td>{{ w.tytul }}</td>
+            <td>{{ typy[w.typ] }}</td>
+            <td>{{ w.wnioskodawca.imie }} {{ w.wnioskodawca.nazwisko }}</td>
+            <td class="num">{{ w.kwota !== null ? (w.kwota | number: '1.2-2') + ' zł' : '—' }}</td>
+            <td><span class="status" [attr.data-status]="w.status">{{ statusy[w.status] }}</span></td>
+            <td>{{ w.zaktualizowano | date: 'dd.MM.yyyy HH:mm' }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+} @else {
+  <div class="karta pusto">
+    @if (wszystkich()) {
+      <p>Brak wniosków spełniających kryteria.</p>
+      <button type="button" class="btn" (click)="wyczysc()">Wyczyść filtry</button>
+    } @else {
+      <p>Nie masz jeszcze żadnych wniosków.</p>
+      <a class="btn btn-primary" routerLink="/wnioski/nowy">Złóż pierwszy wniosek</a>
+    }
+  </div>
+}

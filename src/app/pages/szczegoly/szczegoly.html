@@ -1,0 +1,98 @@
+@if (wniosek(); as w) {
+  <div class="naglowek">
+    <div>
+      <p class="hint">{{ w.numer }} · {{ typy[w.typ] }}</p>
+      <h1>{{ w.tytul }}</h1>
+    </div>
+    <span class="status duzy" [attr.data-status]="w.status">{{ statusy[w.status] }}</span>
+  </div>
+
+  <div class="akcje-lewo no-print">
+    <a class="btn" routerLink="/wnioski">← Lista</a>
+    @if (w.status === 'szkic') {
+      <a class="btn btn-primary" [routerLink]="['/wnioski', w.id, 'edycja']">Edytuj / złóż</a>
+      <button type="button" class="btn btn-danger" (click)="usun()">Usuń</button>
+    }
+    <button type="button" class="btn" (click)="drukuj()">Drukuj</button>
+  </div>
+
+  <div class="uklad">
+    <div>
+      <section class="karta">
+        <h2>Szczegóły</h2>
+        <dl class="dane">
+          <dt>Priorytet</dt><dd>{{ priorytety[w.priorytet] }}</dd>
+          @if (w.kwota !== null) {
+            <dt>Kwota</dt><dd>{{ w.kwota | number: '1.2-2' }} zł</dd>
+          }
+          @if (w.dataOd) {
+            <dt>Okres</dt><dd>{{ w.dataOd | date: 'dd.MM.yyyy' }} – {{ w.dataDo | date: 'dd.MM.yyyy' }}</dd>
+          }
+          <dt>Utworzono</dt><dd>{{ w.utworzono | date: 'dd.MM.yyyy HH:mm' }}</dd>
+          <dt>Aktualizacja</dt><dd>{{ w.zaktualizowano | date: 'dd.MM.yyyy HH:mm' }}</dd>
+        </dl>
+        <h3>Opis</h3>
+        <p class="opis">{{ w.opis || '—' }}</p>
+        @if (w.zalaczniki.length) {
+          <h3>Załączniki</h3>
+          <ul>
+            @for (z of w.zalaczniki; track $index) { <li>📎 {{ z }}</li> }
+          </ul>
+        }
+      </section>
+
+      <section class="karta">
+        <h2>Wnioskodawca</h2>
+        <dl class="dane">
+          <dt>Imię i nazwisko</dt><dd>{{ w.wnioskodawca.imie }} {{ w.wnioskodawca.nazwisko }}</dd>
+          <dt>E-mail</dt><dd>{{ w.wnioskodawca.email || '—' }}</dd>
+          <dt>Telefon</dt><dd>{{ w.wnioskodawca.telefon || '—' }}</dd>
+          <dt>Dział</dt><dd>{{ w.wnioskodawca.dzial || '—' }}</dd>
+        </dl>
+      </section>
+    </div>
+
+    <div>
+      @if (mozliweStatusy().length) {
+        <section class="karta no-print">
+          <h2>Rozpatrzenie</h2>
+          <label class="pole">
+            <span>Komentarz</span>
+            <textarea rows="3" [value]="komentarz()" (input)="komentarz.set($any($event.target).value)"></textarea>
+          </label>
+          <div class="akcje-lewo">
+            @for (s of mozliweStatusy(); track s) {
+              <button
+                type="button"
+                class="btn"
+                [class.btn-primary]="s !== 'odrzucony'"
+                [class.btn-danger]="s === 'odrzucony'"
+                (click)="zmienStatus(s)"
+              >
+                {{ s === 'odrzucony' ? 'Odrzuć' : s === 'zaakceptowany' ? 'Zaakceptuj' : 'Przyjmij do realizacji' }}
+              </button>
+            }
+          </div>
+        </section>
+      }
+
+      <section class="karta">
+        <h2>Historia</h2>
+        <ol class="historia">
+          @for (h of w.historia.slice().reverse(); track $index) {
+            <li>
+              <span class="status" [attr.data-status]="h.status">{{ statusy[h.status] }}</span>
+              <small class="hint">{{ h.data | date: 'dd.MM.yyyy HH:mm' }}</small>
+              <p>{{ h.komentarz }}</p>
+            </li>
+          }
+        </ol>
+      </section>
+    </div>
+  </div>
+} @else {
+  <div class="karta pusto">
+    <p>Nie znaleziono wniosku.</p>
+    <a class="btn" routerLink="/wnioski">Wróć do listy</a>
+  </div>
+}

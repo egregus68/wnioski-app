@@ -1,0 +1,29 @@
+# e-Wnioski (Angular 22)
+
+Aplikacja do wprowadzania i obsługi wniosków.
+
+```bash
+npm install
+npm start        # http://localhost:4200
+npm test
+npm run build
+```
+
+## Funkcje
+- Lista wniosków z licznikami statusów, wyszukiwarką i filtrami (typ, status).
+- Formularz (Reactive Forms, typowany): typ, priorytet, tytuł, opis, dane wnioskodawcy,
+  kwota (dla zwrotu kosztów / sprzętu / szkolenia), okres (urlop / szkolenie), załączniki, oświadczenie.
+  Walidatory zależne od typu wniosku, walidacja telefonu i zakresu dat.
+- Szkic (zapis bez pełnej walidacji) lub złożenie wniosku; edycja możliwa tylko dla szkiców.
+- Szczegóły z obiegiem statusów: Złożony → W realizacji → Zaakceptowany / Odrzucony, komentarze i historia.
+- Automatyczna numeracja `WN/0001/RRRR`, polska lokalizacja dat i kwot, widok do druku.
+- Dane w `localStorage` (serwis `WnioskiService` na sygnałach — łatwy do podmiany na HTTP).
+
+## Struktura
+```
+src/app/
+  models/wniosek.ts              typy, słowniki, dozwolone przejścia statusów
+  services/wnioski.service.ts    stan (signals) + localStorage
+  validators/                    walidatory formularza
+  pages/lista|formularz|szczegoly
+```

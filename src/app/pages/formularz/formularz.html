@@ -1,0 +1,141 @@
+<div class="naglowek">
+  <h1>{{ edycja() ? 'Edycja wniosku' : 'Nowy wniosek' }}</h1>
+  <a class="btn" routerLink="/wnioski">← Wróć do listy</a>
+</div>
+
+<form [formGroup]="form" (ngSubmit)="zloz()" novalidate>
+  @if (wyslano && form.invalid) {
+    <div class="alert" role="alert">Formularz zawiera błędy. Popraw zaznaczone pola.</div>
+  }
+
+  <fieldset class="karta">
+    <legend>Dane wniosku</legend>
+    <div class="siatka">
+      <label class="pole">
+        <span>Typ wniosku *</span>
+        <select formControlName="typ">
+          @for (t of listaTypow; track t[0]) {
+            <option [value]="t[0]">{{ t[1] }}</option>
+          }
+        </select>
+      </label>
+      <label class="pole">
+        <span>Priorytet</span>
+        <select formControlName="priorytet">
+          @for (p of listaPriorytetow; track p[0]) {
+            <option [value]="p[0]">{{ p[1] }}</option>
+          }
+        </select>
+      </label>
+      <label class="pole pelna">
+        <span>Tytuł *</span>
+        <input formControlName="tytul" maxlength="120" />
+        @if (blad('tytul', 'required')) { <small class="err">Tytuł jest wymagany.</small> }
+        @if (blad('tytul', 'minlength')) { <small class="err">Tytuł musi mieć co najmniej 5 znaków.</small> }
+      </label>
+      <label class="pole pelna">
+        <span>Uzasadnienie / opis *</span>
+        <textarea formControlName="opis" rows="5" maxlength="2000"></textarea>
+        <small class="hint">{{ form.controls.opis.value.length }} / 2000</small>
+        @if (blad('opis', 'required')) { <small class="err">Opis jest wymagany.</small> }
+        @if (blad('opis', 'minlength')) { <small class="err">Opis musi mieć co najmniej 20 znaków.</small> }
+      </label>
+
+      @if (wymagaKwoty()) {
+        <label class="pole">
+          <span>Kwota (zł) *</span>
+          <input type="number" formControlName="kwota" min="0" step="0.01" />
+          @if (blad('kwota')) { <small class="err">Podaj kwotę większą od zera.</small> }
+        </label>
+      }
+
+      @if (wymagaOkresu()) {
+        <ng-container formGroupName="okres">
+          <label class="pole">
+            <span>Data od *</span>
+            <input type="date" formControlName="dataOd" />
+            @if (blad('okres.dataOd')) { <small class="err">Podaj datę początkową.</small> }
+          </label>
+          <label class="pole">
+            <span>Data do *</span>
+            <input type="date" formControlName="dataDo" />
+            @if (blad('okres.dataDo')) { <small class="err">Podaj datę końcową.</small> }
+            @if (blad('okres', 'okres')) { <small class="err">Data końcowa nie może być wcześniejsza niż początkowa.</small> }
+          </label>
+        </ng-container>
+      }
+    </div>
+  </fieldset>
+
+  <fieldset class="karta" formGroupName="wnioskodawca">
+    <legend>Wnioskodawca</legend>
+    <div class="siatka">
+      <label class="pole">
+        <span>Imię *</span>
+        <input formControlName="imie" autocomplete="given-name" />
+        @if (blad('wnioskodawca.imie')) { <small class="err">Imię jest wymagane.</small> }
+      </label>
+      <label class="pole">
+        <span>Nazwisko *</span>
+        <input formControlName="nazwisko" autocomplete="family-name" />
+        @if (blad('wnioskodawca.nazwisko')) { <small class="err">Nazwisko jest wymagane.</small> }
+      </label>
+      <label class="pole">
+        <span>E-mail *</span>
+        <input type="email" formControlName="email" autocomplete="email" />
+        @if (blad('wnioskodawca.email', 'required')) { <small class="err">E-mail jest wymagany.</small> }
+        @if (blad('wnioskodawca.email', 'email')) { <small class="err">Niepoprawny adres e-mail.</small> }
+      </label>
+      <label class="pole">
+        <span>Telefon</span>
+        <input type="tel" formControlName="telefon" autocomplete="tel" placeholder="np. 600 100 200" />
+        @if (blad('wnioskodawca.telefon')) { <small class="err">Podaj 9-cyfrowy numer (opcjonalnie z +48).</small> }
+      </label>
+      <label class="pole">
+        <span>Dział *</span>
+        <select formControlName="dzial">
+          <option value="" disabled>— wybierz —</option>
+          @for (d of dzialy; track d) {
+            <option [value]="d">{{ d }}</option>
+          }
+        </select>
+        @if (blad('wnioskodawca.dzial')) { <small class="err">Wybierz dział.</small> }
+      </label>
+    </div>
+  </fieldset>
+
+  <fieldset class="karta">
+    <legend>Załączniki</legend>
+    <ul class="zalaczniki" formArrayName="zalaczniki">
+      @for (z of zalaczniki.controls; track z; let i = $index) {
+        <li>
+          <input [formControlName]="i" placeholder="Nazwa dokumentu" [attr.aria-label]="'Załącznik ' + (i + 1)" />
+          <button type="button" class="btn btn-maly" (click)="usunZalacznik(i)" aria-label="Usuń załącznik">✕</button>
+        </li>
+      } @empty {
+        <li class="hint">Brak załączników.</li>
+      }
+    </ul>
+    <div class="akcje-lewo">
+      <button type="button" class="btn" (click)="dodajZalacznik()">+ Dodaj pozycję</button>
+      <label class="btn">
+        Wybierz pliki…
+        <input type="file" multiple hidden (change)="dodajPliki($event)" />
+      </label>
+    </div>
+    <small class="hint">Zapisywane są tylko nazwy plików (dane trzymane lokalnie w przeglądarce).</small>
+  </fieldset>
+
+  <div class="karta">
+    <label class="checkbox">
+      <input type="checkbox" formControlName="zgoda" />
+      <span>Oświadczam, że dane podane we wniosku są zgodne z prawdą. *</span>
+    </label>
+    @if (blad('zgoda')) { <small class="err">Zaznaczenie oświadczenia jest wymagane.</small> }
+  </div>
+
+  <div class="akcje">
+    <button type="button" class="btn" (click)="zapiszSzkic()">Zapisz szkic</button>
+    <button type="submit" class="btn btn-primary">Złóż wniosek</button>
+  </div>
+</form>
