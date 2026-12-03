@@ -1,0 +1,20 @@
+{
+  "name": "forms2ng",
+  "version": "1.0.0",
+  "description": "Konwerter Oracle Forms (XML z frmf2xml) do Angular 22 (standalone, signals, zoneless)",
+  "type": "module",
+  "bin": {
+    "forms2ng": "bin/forms2ng.js"
+  },
+  "scripts": {
+    "sample": "node bin/forms2ng.js samples -o out --runtime",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "fast-xml-parser": "^5.2.0"
+  },
+  "license": "MIT"
+}

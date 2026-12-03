@@ -27,3 +27,16 @@ src/app/
   validators/                    walidatory formularza
   pages/lista|formularz|szczegoly
 ```
+
+## Migracja z Oracle Forms (forms2ng)
+
+W `tools/forms2ng` znajduje się konwerter formularzy Oracle Forms (XML z `frmf2xml`) do komponentów Angular 22
+wraz z runtime odtwarzającym zachowanie Forms, tłumaczeniem PL/SQL → TypeScript, kontraktem backendu i raportem migracji.
+
+```bash
+npm run forms2ng -- ./formularze_fmb_xml -p .   # generuje src/app/forms/*, trasa /forms
+npm run test:forms2ng
+```
+
+Szczegóły: [tools/forms2ng/README.md](tools/forms2ng/README.md).
+

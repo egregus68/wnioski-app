@@ -1,0 +1,335 @@
+/* forms2ng runtime: globalny motyw formularzy. Zaimportuj w src/styles.css:  @import './app/forms-runtime/forms-theme.css'; */
+:root {
+  --fx-bg: #f4f6f9;
+  --fx-surface: #ffffff;
+  --fx-border: #c9d1dc;
+  --fx-text: #1d2733;
+  --fx-muted: #5b6b7f;
+  --fx-accent: #2f5fa8;
+  --fx-accent-soft: #e5edf8;
+  --fx-error: #b3261e;
+  --fx-warn: #8a5a00;
+  --fx-query: #fff6d6;
+  --fx-radius: 6px;
+  --fx-font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+.fx-form {
+  font-family: var(--fx-font);
+  color: var(--fx-text);
+  background: var(--fx-bg);
+  min-height: 100%;
+  padding: 0 0 4rem;
+}
+.fx-form > h1 {
+  font-size: 1.25rem;
+  margin: 0;
+  padding: 0.9rem 1.25rem;
+  background: var(--fx-surface);
+  border-bottom: 1px solid var(--fx-border);
+}
+
+.fx-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  align-items: center;
+  padding: 0.5rem 1.25rem;
+  background: var(--fx-surface);
+  border-bottom: 1px solid var(--fx-border);
+}
+.fx-toolbar .fx-sep {
+  width: 1px;
+  height: 1.4rem;
+  background: var(--fx-border);
+  margin: 0 0.25rem;
+}
+.fx-toolbar .fx-mode {
+  margin-left: auto;
+  font-size: 0.8rem;
+  color: var(--fx-muted);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.fx-form button,
+.fx-dialog button,
+.fx-toolbar button {
+  font: inherit;
+  font-size: 0.85rem;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--fx-border);
+  border-radius: var(--fx-radius);
+  background: var(--fx-surface);
+  color: var(--fx-text);
+  cursor: pointer;
+}
+.fx-form button:hover,
+.fx-dialog button:hover,
+.fx-toolbar button:hover {
+  border-color: var(--fx-accent);
+}
+.fx-form button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.fx-primary {
+  background: var(--fx-accent) !important;
+  border-color: var(--fx-accent) !important;
+  color: #fff !important;
+}
+:is(.fx-form, .fx-toolbar, .fx-dialog) :focus-visible {
+  outline: 2px solid var(--fx-accent);
+  outline-offset: 1px;
+}
+
+.fx-block {
+  margin: 1rem 1.25rem 0;
+  background: var(--fx-surface);
+  border: 1px solid var(--fx-border);
+  border-radius: var(--fx-radius);
+}
+.fx-block.fx-current {
+  border-color: var(--fx-accent);
+  box-shadow: 0 0 0 1px var(--fx-accent-soft);
+}
+.fx-block > header {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+  padding: 0.6rem 1rem;
+  border-bottom: 1px solid var(--fx-border);
+}
+.fx-block > header h2 {
+  font-size: 1rem;
+  margin: 0;
+}
+.fx-status {
+  font-size: 0.8rem;
+  color: var(--fx-muted);
+}
+.fx-block.fx-query .fx-grid {
+  background: var(--fx-query);
+}
+
+.fx-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: 0.75rem 1rem;
+  padding: 1rem;
+}
+.fx-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.85rem;
+}
+.fx-field.fx-wide {
+  grid-column: 1 / -1;
+}
+.fx-label {
+  color: var(--fx-muted);
+  font-weight: 500;
+}
+.fx-label b {
+  color: var(--fx-error);
+  margin-left: 0.15rem;
+}
+.fx-field input:not([type='checkbox']):not([type='radio']),
+.fx-field select,
+.fx-field textarea,
+.fx-field output,
+.fx-dialog input[type='search'] {
+  font: inherit;
+  padding: 0.4rem 0.5rem;
+  border: 1px solid var(--fx-border);
+  border-radius: var(--fx-radius);
+  background: #fff;
+  color: var(--fx-text);
+  min-height: 2.1rem;
+  box-sizing: border-box;
+}
+.fx-field output {
+  background: var(--fx-bg);
+  display: flex;
+  align-items: center;
+}
+.fx-field :disabled {
+  background: var(--fx-bg);
+  color: var(--fx-muted);
+}
+.fx-field .ng-invalid.ng-touched,
+.fx-field.fx-has-error :is(input, select, textarea) {
+  border-color: var(--fx-error);
+}
+.fx-input-row {
+  display: flex;
+  gap: 0.25rem;
+}
+.fx-input-row > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+.fx-check {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.5rem;
+}
+.fx-radios {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.fx-radios legend {
+  padding: 0;
+  margin-bottom: 0.25rem;
+}
+.fx-error {
+  color: var(--fx-error);
+  min-height: 1em;
+  font-size: 0.75rem;
+}
+.fx-placeholder {
+  border: 1px dashed var(--fx-border);
+  padding: 0.75rem;
+  color: var(--fx-muted);
+  font-size: 0.8rem;
+  border-radius: var(--fx-radius);
+}
+.fx-button-field {
+  justify-content: flex-end;
+}
+
+.fx-tabs {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.5rem 1rem 0;
+  border-bottom: 1px solid var(--fx-border);
+}
+.fx-tabs button {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+  margin-bottom: -1px;
+}
+.fx-tabs button[aria-selected='true'] {
+  border-bottom-color: var(--fx-surface);
+  font-weight: 600;
+}
+
+.fx-records {
+  overflow: auto;
+  max-height: 22rem;
+  border-bottom: 1px solid var(--fx-border);
+}
+.fx-records table,
+.fx-lov table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.85rem;
+}
+.fx-records th,
+.fx-records td,
+.fx-lov th,
+.fx-lov td {
+  text-align: left;
+  padding: 0.35rem 0.6rem;
+  border-bottom: 1px solid var(--fx-border);
+  white-space: nowrap;
+}
+.fx-records th,
+.fx-lov th {
+  position: sticky;
+  top: 0;
+  background: var(--fx-bg);
+  font-weight: 600;
+}
+.fx-records tbody tr,
+.fx-lov tbody tr {
+  cursor: pointer;
+}
+.fx-records tbody tr:hover,
+.fx-lov tbody tr:hover {
+  background: var(--fx-accent-soft);
+}
+.fx-records tr.fx-selected {
+  background: var(--fx-accent-soft);
+  box-shadow: inset 3px 0 0 var(--fx-accent);
+}
+.fx-records .fx-rs {
+  color: var(--fx-muted);
+  font-size: 0.75rem;
+}
+
+.fx-message {
+  position: fixed;
+  left: 1.25rem;
+  right: 1.25rem;
+  bottom: 0.75rem;
+  z-index: 20;
+  padding: 0.55rem 0.9rem;
+  border-radius: var(--fx-radius);
+  background: #1d2733;
+  color: #fff;
+  font: 0.85rem var(--fx-font);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+}
+.fx-message.fx-warn {
+  background: #fff4d6;
+  color: var(--fx-warn);
+  border: 1px solid #e9c46a;
+}
+.fx-message.fx-error {
+  background: #fde8e7;
+  color: var(--fx-error);
+  border: 1px solid #efb0ab;
+}
+
+.fx-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  background: rgba(15, 23, 32, 0.45);
+  display: grid;
+  place-items: center;
+}
+.fx-dialog {
+  font-family: var(--fx-font);
+  background: var(--fx-surface);
+  color: var(--fx-text);
+  border-radius: 10px;
+  padding: 1.25rem;
+  min-width: 22rem;
+  max-width: min(48rem, 92vw);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
+}
+.fx-dialog h3 {
+  margin: 0 0 0.75rem;
+  font-size: 1.05rem;
+}
+.fx-dialog footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+.fx-alert-stop {
+  color: var(--fx-error);
+}
+.fx-alert-caution {
+  color: var(--fx-warn);
+}
+.fx-lov input[type='search'] {
+  width: calc(100% - 6rem);
+  margin-right: 0.5rem;
+}
+.fx-lov-table {
+  max-height: 50vh;
+  overflow: auto;
+  margin-top: 0.75rem;
+}

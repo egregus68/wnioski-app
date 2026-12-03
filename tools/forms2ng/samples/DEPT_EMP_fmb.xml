@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Module version="120000000" xmlns="http://xmlns.oracle.com/Forms">
+   <FormModule Name="DEPT_EMP" Title="Działy i pracownicy" ConsoleWindow="WINDOW1" MenuModule="DEFAULT&amp;SMARTBAR">
+      <Coordinate CharacterCellWidth="7" RealUnit="Pixel" DefaultFontScaling="true" CharacterCellHeight="14" CoordinateSystem="Real"/>
+      <Trigger Name="WHEN-NEW-FORM-INSTANCE" TriggerText=":GLOBAL.APP_USER := NVL(:GLOBAL.APP_USER, 'SCOTT');&#10;:CTRL.TODAY := SYSDATE;&#10;SET_ITEM_PROPERTY('EMP.COMM', ENABLED, PROPERTY_FALSE);&#10;GO_BLOCK('DEPT');&#10;EXECUTE_QUERY;"/>
+      <Trigger Name="KEY-COMMIT" TriggerText="IF :SYSTEM.FORM_STATUS = 'CHANGED' THEN&#10;  COMMIT_FORM;&#10;  IF NOT FORM_SUCCESS THEN&#10;    RAISE FORM_TRIGGER_FAILURE;&#10;  END IF;&#10;ELSE&#10;  MESSAGE('Brak zmian do zapisania');&#10;END IF;"/>
+      <Block Name="CTRL" DatabaseBlock="false" RecordsDisplayCount="1" SingleRecord="true">
+         <Item Name="TODAY" ItemType="Display Item" DataType="Date" Prompt="Dziś" CanvasName="CV_MAIN" XPosition="500" YPosition="10" Width="90" Height="18" DatabaseItem="false"/>
+      </Block>
+      <Block Name="DEPT" QueryDataSourceName="DEPT" RecordsDisplayCount="5" OrderByClause="DEPTNO">
+         <Trigger Name="POST-QUERY" TriggerText="-- liczba pracowników w dziale&#10;SELECT COUNT(*), NVL(SUM(sal), 0)&#10;  INTO :DEPT.EMP_COUNT, :DEPT.TOTAL_SAL&#10;  FROM emp&#10; WHERE deptno = :DEPT.DEPTNO;"/>
+         <Item Name="DEPTNO" ItemType="Text Item" DataType="Number" MaximumLength="2" Prompt="Nr działu" Required="true" PrimaryKey="true" CanvasName="CV_MAIN" XPosition="20" YPosition="40" Width="60" Height="18" Hint="Numer działu (10-99)" LowestAllowedValue="10" HighestAllowedValue="99"/>
+         <Item Name="DNAME" ItemType="Text Item" DataType="Char" MaximumLength="14" Prompt="Nazwa" Required="true" CaseRestriction="Upper" CanvasName="CV_MAIN" XPosition="90" YPosition="40" Width="140" Height="18"/>
+         <Item Name="LOC" ItemType="Text Item" DataType="Char" MaximumLength="13" Prompt="Lokalizacja" CaseRestriction="Upper" CanvasName="CV_MAIN" XPosition="240" YPosition="40" Width="130" Height="18">
+            <Trigger Name="WHEN-VALIDATE-ITEM" TriggerText="IF :DEPT.LOC IS NOT NULL AND LENGTH(:DEPT.LOC) &lt; 3 THEN&#10;   MESSAGE('Lokalizacja musi mieć co najmniej 3 znaki');&#10;   RAISE FORM_TRIGGER_FAILURE;&#10;END IF;"/>
+         </Item>
+         <Item Name="EMP_COUNT" ItemType="Display Item" DataType="Number" Prompt="Liczba prac." DatabaseItem="false" CanvasName="CV_MAIN" XPosition="380" YPosition="40" Width="60" Height="18"/>
+         <Item Name="TOTAL_SAL" ItemType="Display Item" DataType="Number" Prompt="Suma pensji" DatabaseItem="false" FormatMask="999G990D00" CanvasName="CV_MAIN" XPosition="450" YPosition="40" Width="80" Height="18"/>
+         <Item Name="BTN_RAISE" ItemType="Push Button" Label="Podwyżka 10%" CanvasName="CV_MAIN" XPosition="540" YPosition="40" Width="100" Height="20">
+            <Trigger Name="WHEN-BUTTON-PRESSED" TriggerText="DECLARE&#10;  v_btn NUMBER;&#10;BEGIN&#10;  v_btn := SHOW_ALERT('CONFIRM_RAISE');&#10;  IF v_btn = ALERT_BUTTON1 THEN&#10;    give_raise(:DEPT.DEPTNO, 10);&#10;    EXECUTE_QUERY;&#10;  END IF;&#10;END;"/>
+         </Item>
+         <Item Name="BTN_REPORT" ItemType="Push Button" Label="Raport działu" CanvasName="CV_MAIN" XPosition="650" YPosition="40" Width="100" Height="20">
+            <Trigger Name="WHEN-BUTTON-PRESSED" TriggerText="WEB.SHOW_DOCUMENT('/reports/dept?deptno=' || :DEPT.DEPTNO, '_blank');"/>
+         </Item>
+         <Relation Name="DEPT_EMP" DetailBlock="EMP" JoinCondition="DEPTNO" DeleteRecordBehavior="Non-Isolated"/>
+      </Block>
+      <Block Name="EMP" QueryDataSourceName="EMP" RecordsDisplayCount="8" OrderByClause="ENAME" WhereClause="STATUS = 'A'">
+         <Trigger Name="PRE-INSERT" TriggerText="SELECT emp_seq.NEXTVAL INTO :EMP.EMPNO FROM dual;&#10;:EMP.CREATED_BY := :GLOBAL.APP_USER;"/>
+         <Trigger Name="POST-QUERY" TriggerText="IF :EMP.MGR IS NOT NULL THEN&#10;  SELECT ename INTO :EMP.MGR_NAME FROM emp WHERE empno = :EMP.MGR;&#10;END IF;"/>
+         <Item Name="EMPNO" ItemType="Text Item" DataType="Number" MaximumLength="4" Prompt="Nr" PrimaryKey="true" UpdateAllowed="false" CanvasName="CV_TABS" TabPageName="TP_BASIC" XPosition="20" YPosition="20" Width="50" Height="18"/>
+         <Item Name="ENAME" ItemType="Text Item" DataType="Char" MaximumLength="10" Prompt="Nazwisko" Required="true" CaseRestriction="Upper" CanvasName="CV_TABS" TabPageName="TP_BASIC" XPosition="80" YPosition="20" Width="120" Height="18"/>
+         <Item Name="JOB" ItemType="List Item" DataType="Char" MaximumLength="9" Prompt="Stanowisko" ListStyle="Poplist" CanvasName="CV_TABS" TabPageName="TP_BASIC" XPosition="210" YPosition="20" Width="120" Height="18">
+            <ListItemElement Index="1" Name="Urzędnik" Value="CLERK"/>
+            <ListItemElement Index="2" Name="Sprzedawca" Value="SALESMAN"/>
+            <ListItemElement Index="3" Name="Kierownik" Value="MANAGER"/>
+            <ListItemElement Index="4" Name="Analityk" Value="ANALYST"/>
+            <ListItemElement Index="5" Name="Prezes" Value="PRESIDENT"/>
+            <Trigger Name="WHEN-LIST-CHANGED" TriggerText="IF :EMP.JOB = 'SALESMAN' THEN&#10;  SET_ITEM_PROPERTY('EMP.COMM', ENABLED, PROPERTY_TRUE);&#10;ELSE&#10;  :EMP.COMM := NULL;&#10;  SET_ITEM_PROPERTY('EMP.COMM', ENABLED, PROPERTY_FALSE);&#10;END IF;"/>
+         </Item>
+         <Item Name="MGR" ItemType="Text Item" DataType="Number" MaximumLength="4" Prompt="Przełożony" LovName="LOV_MGR" CanvasName="CV_TABS" TabPageName="TP_BASIC" XPosition="340" YPosition="20" Width="60" Height="18">
+            <Trigger Name="WHEN-VALIDATE-ITEM" TriggerText="BEGIN&#10;  SELECT ename INTO :EMP.MGR_NAME FROM emp WHERE empno = :EMP.MGR;&#10;EXCEPTION&#10;  WHEN NO_DATA_FOUND THEN&#10;    MESSAGE('Nie ma pracownika o numerze ' || :EMP.MGR);&#10;    RAISE FORM_TRIGGER_FAILURE;&#10;END;"/>
+         </Item>
+         <Item Name="MGR_NAME" ItemType="Display Item" DataType="Char" Prompt="Nazwisko przełożonego" DatabaseItem="false" CanvasName="CV_TABS" TabPageName="TP_BASIC" XPosition="410" YPosition="20" Width="120" Height="18"/>
+         <Item Name="HIREDATE" ItemType="Text Item" DataType="Date" Prompt="Data zatrudnienia" InitializeValue="$$DATE$$" FormatMask="DD-MM-RRRR" CanvasName="CV_TABS" TabPageName="TP_PAY" XPosition="20" YPosition="20" Width="90" Height="18">
+            <Trigger Name="WHEN-VALIDATE-ITEM" TriggerText="IF :EMP.HIREDATE &gt; SYSDATE THEN&#10;  MESSAGE('Data zatrudnienia nie może być z przyszłości');&#10;  RAISE FORM_TRIGGER_FAILURE;&#10;END IF;&#10;pkg_audit.log_change('EMP', :EMP.EMPNO);"/>
+         </Item>
+         <Item Name="SAL" ItemType="Text Item" DataType="Number" MaximumLength="9" Prompt="Pensja" FormatMask="999G990D00" CanvasName="CV_TABS" TabPageName="TP_PAY" XPosition="120" YPosition="20" Width="80" Height="18">
+            <Trigger Name="WHEN-VALIDATE-ITEM" TriggerText="DECLARE&#10;  v_max NUMBER := 10000;&#10;BEGIN&#10;  IF :EMP.SAL IS NULL THEN&#10;    NULL;&#10;  ELSIF :EMP.SAL &lt;= 0 THEN&#10;    MESSAGE('Pensja musi być dodatnia');&#10;    RAISE FORM_TRIGGER_FAILURE;&#10;  ELSIF :EMP.SAL &gt; v_max AND :EMP.JOB &lt;&gt; 'PRESIDENT' THEN&#10;    MESSAGE('Pensja powyżej ' || TO_CHAR(v_max) || ' wymaga stanowiska PRESIDENT');&#10;    RAISE FORM_TRIGGER_FAILURE;&#10;  END IF;&#10;  :EMP.BONUS := calc_bonus(:EMP.SAL, :EMP.JOB);&#10;END;"/>
+         </Item>
+         <Item Name="COMM" ItemType="Text Item" DataType="Number" MaximumLength="9" Prompt="Prowizja" CanvasName="CV_TABS" TabPageName="TP_PAY" XPosition="210" YPosition="20" Width="80" Height="18"/>
+         <Item Name="BONUS" ItemType="Display Item" DataType="Number" Prompt="Premia (wyliczona)" DatabaseItem="false" CanvasName="CV_TABS" TabPageName="TP_PAY" XPosition="300" YPosition="20" Width="80" Height="18"/>
+         <Item Name="GRADE" ItemType="Text Item" DataType="Number" Prompt="Grupa" DatabaseItem="false" CanvasName="CV_TABS" TabPageName="TP_PAY" XPosition="390" YPosition="20" Width="40" Height="18"/>
+         <Item Name="BTN_GRADE" ItemType="Push Button" Label="Wylicz grupę" CanvasName="CV_TABS" TabPageName="TP_PAY" XPosition="440" YPosition="20" Width="90" Height="20">
+            <Trigger Name="WHEN-BUTTON-PRESSED" TriggerText="-- przykład konstrukcji wymagającej ręcznej migracji&#10;CASE :EMP.JOB&#10;  WHEN 'CLERK' THEN :EMP.GRADE := 1;&#10;  WHEN 'MANAGER' THEN :EMP.GRADE := 3;&#10;  ELSE :EMP.GRADE := 2;&#10;END CASE;"/>
+         </Item>
+         <Item Name="SEX" ItemType="Radio Group" DataType="Char" Prompt="Płeć" CanvasName="CV_TABS" TabPageName="TP_OTHER" XPosition="20" YPosition="20" Width="120" Height="40">
+            <RadioButton Name="RB_F" Label="Kobieta" RadioButtonValue="F"/>
+            <RadioButton Name="RB_M" Label="Mężczyzna" RadioButtonValue="M"/>
+         </Item>
+         <Item Name="ACTIVE" ItemType="Check Box" DataType="Char" Label="Aktywny" CheckedValue="Y" UncheckedValue="N" InitializeValue="Y" CanvasName="CV_TABS" TabPageName="TP_OTHER" XPosition="150" YPosition="20" Width="80" Height="18"/>
+         <Item Name="NOTES" ItemType="Text Item" DataType="Char" MaximumLength="2000" MultiLine="true" Prompt="Uwagi" CanvasName="CV_TABS" TabPageName="TP_OTHER" XPosition="20" YPosition="70" Width="500" Height="60"/>
+         <Item Name="PHOTO" ItemType="Image" Prompt="Zdjęcie" DatabaseItem="false" CanvasName="CV_TABS" TabPageName="TP_OTHER" XPosition="540" YPosition="20" Width="100" Height="100"/>
+         <Item Name="DEPTNO" ItemType="Text Item" DataType="Number" MaximumLength="2" Visible="false"/>
+         <Item Name="CREATED_BY" ItemType="Text Item" DataType="Char" MaximumLength="30" Visible="false"/>
+      </Block>
+      <Canvas Name="CV_MAIN" CanvasType="Content" WindowName="WINDOW1"/>
+      <Canvas Name="CV_TABS" CanvasType="Tab" WindowName="WINDOW1">
+         <TabPage Name="TP_BASIC" Label="Podstawowe"/>
+         <TabPage Name="TP_PAY" Label="Wynagrodzenie"/>
+         <TabPage Name="TP_OTHER" Label="Inne"/>
+      </Canvas>
+      <Window Name="WINDOW1" Title="Działy i pracownicy"/>
+      <Alert Name="CONFIRM_RAISE" Title="Potwierdzenie" AlertMessage="Czy na pewno dać podwyżkę 10% wszystkim pracownikom działu?" AlertStyle="Caution" Button1Label="Tak" Button2Label="Nie" DefaultAlertButton="Button 2"/>
+      <LOV Name="LOV_MGR" Title="Wybierz przełożonego" RecordGroupName="RG_MGR">
+         <LOVColumnMapping Name="EMPNO" Title="Nr" DisplayWidth="50" ReturnItem="EMP.MGR"/>
+         <LOVColumnMapping Name="ENAME" Title="Nazwisko" DisplayWidth="150" ReturnItem="EMP.MGR_NAME"/>
+         <LOVColumnMapping Name="JOB" Title="Stanowisko" DisplayWidth="100"/>
+      </LOV>
+      <RecordGroup Name="RG_MGR" RecordGroupType="Query" RecordGroupQuery="SELECT empno, ename, job FROM emp WHERE job IN ('MANAGER','PRESIDENT') ORDER BY ename">
+         <RecordGroupColumn Name="EMPNO" ColumnDataType="Number"/>
+         <RecordGroupColumn Name="ENAME" ColumnDataType="Char"/>
+         <RecordGroupColumn Name="JOB" ColumnDataType="Char"/>
+      </RecordGroup>
+      <ProgramUnit Name="CALC_BONUS" ProgramUnitType="Function" ProgramUnitText="FUNCTION calc_bonus(p_sal IN NUMBER, p_job IN VARCHAR2) RETURN NUMBER IS&#10;  v_pct NUMBER := 0.05;&#10;BEGIN&#10;  IF p_job = 'MANAGER' THEN&#10;    v_pct := 0.10;&#10;  ELSIF p_job IN ('ANALYST', 'PRESIDENT') THEN&#10;    v_pct := 0.15;&#10;  END IF;&#10;  RETURN ROUND(NVL(p_sal, 0) * v_pct, 2);&#10;END;"/>
+      <ProgramUnit Name="GIVE_RAISE" ProgramUnitType="Procedure" ProgramUnitText="PROCEDURE give_raise(p_deptno IN NUMBER, p_pct IN NUMBER) IS&#10;  CURSOR c_emp IS SELECT empno, sal FROM emp WHERE deptno = p_deptno;&#10;  v_total NUMBER := 0;&#10;BEGIN&#10;  FOR r IN c_emp LOOP&#10;    UPDATE emp SET sal = ROUND(r.sal * (1 + p_pct / 100), 2) WHERE empno = r.empno;&#10;    v_total := v_total + 1;&#10;  END LOOP;&#10;  COMMIT;&#10;  MESSAGE('Podwyżka dla ' || v_total || ' pracowników');&#10;END;"/>
+   </FormModule>
+</Module>
