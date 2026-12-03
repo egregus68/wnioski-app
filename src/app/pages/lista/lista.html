@@ -44,7 +44,16 @@
   <button type="button" class="btn" (click)="wyczysc()">Wyczyść</button>
 </div>
 
-@if (wnioski().length) {
+@if (blad(); as b) {
+  <div class="alert" role="alert">
+    {{ b }}
+    <button type="button" class="btn btn-maly" (click)="odswiez()">Spróbuj ponownie</button>
+  </div>
+}
+
+@if (ladowanie() && !wszystkich()) {
+  <div class="karta pusto"><p class="hint">Wczytywanie wniosków…</p></div>
+} @else if (wnioski().length) {
   <div class="karta tabela-wrap">
     <table>
       <thead>
@@ -73,7 +82,7 @@
       </tbody>
     </table>
   </div>
-} @else {
+} @else if (!blad()) {
   <div class="karta pusto">
     @if (wszystkich()) {
       <p>Brak wniosków spełniających kryteria.</p>

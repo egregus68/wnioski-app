@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, input } from '@angular/core';
+import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -13,7 +13,7 @@ import {
   Priorytet,
   entries,
 } from '../../models/wniosek';
-import { WnioskiService } from '../../services/wnioski.service';
+import { BladApi, WnioskiService } from '../../services/wnioski.service';
 import { okresValidator, telefonValidator } from '../../validators/wniosek.validators';
 
 @Component({
@@ -63,7 +63,10 @@ export class Formularz implements OnInit {
   protected readonly wymagaKwoty = computed(() => TYPY_Z_KWOTA.includes(this.typ()));
   protected readonly wymagaOkresu = computed(() => TYPY_Z_OKRESEM.includes(this.typ()));
   protected readonly edycja = computed(() => !!this.id());
-  protected wyslano = false;
+  protected readonly wyslano = signal(false);
+  protected readonly zapisywanie = signal(false);
+  protected readonly bladSerwera = signal<BladApi | null>(null);
+  protected readonly wczytywanie = signal(false);
 
   constructor() {
     this.form.controls.typ.valueChanges
@@ -72,24 +75,31 @@ export class Formularz implements OnInit {
     this.ustawWalidatory(this.form.controls.typ.value);
   }
 
-  ngOnInit(): void {
+  async ngOnInit(): Promise<void> {
     const id = this.id();
     if (!id) return;
-    const w = this.service.pobierz(id);
-    if (!w || w.status !== 'szkic') {
-      this.router.navigate(['/wnioski', ...(w ? [w.id] : [])]);
-      return;
+    this.wczytywanie.set(true);
+    try {
+      const w = await this.service.pobierz(id);
+      if (w.status !== 'szkic') {
+        this.router.navigate(['/wnioski', w.id]);
+        return;
+      }
+      this.form.patchValue({
+        typ: w.typ,
+        tytul: w.tytul,
+        opis: w.opis,
+        priorytet: w.priorytet,
+        wnioskodawca: w.wnioskodawca,
+        kwota: w.kwota,
+        okres: { dataOd: w.dataOd, dataDo: w.dataDo },
+      });
+      w.zalaczniki.forEach((z) => this.dodajZalacznik(z));
+    } catch (e) {
+      this.bladSerwera.set(e as BladApi);
+    } finally {
+      this.wczytywanie.set(false);
     }
-    this.form.patchValue({
-      typ: w.typ,
-      tytul: w.tytul,
-      opis: w.opis,
-      priorytet: w.priorytet,
-      wnioskodawca: w.wnioskodawca,
-      kwota: w.kwota,
-      okres: { dataOd: w.dataOd, dataDo: w.dataDo },
-    });
-    w.zalaczniki.forEach((z) => this.dodajZalacznik(z));
   }
 
   protected get zalaczniki() {
@@ -113,7 +123,7 @@ export class Formularz implements OnInit {
   /** Czy pokazać błąd dla kontrolki o danej ścieżce. */
   protected blad(sciezka: string, kod?: string): boolean {
     const c = this.form.get(sciezka);
-    if (!c || !(c.touched || this.wyslano)) return false;
+    if (!c || !(c.touched || this.wyslano())) return false;
     return kod ? c.hasError(kod) : c.invalid;
   }
 
@@ -128,7 +138,7 @@ export class Formularz implements OnInit {
   }
 
   protected zloz(): void {
-    this.wyslano = true;
+    this.wyslano.set(true);
     this.form.markAllAsTouched();
     if (this.form.invalid) {
       queueMicrotask(() => document.querySelector<HTMLElement>('.ng-invalid:not(form):not(fieldset)')?.focus());
@@ -137,7 +147,8 @@ export class Formularz implements OnInit {
     this.zapisz(true);
   }
 
-  private zapisz(zloz: boolean): void {
+  private async zapisz(zloz: boolean): Promise<void> {
+    if (this.zapisywanie()) return;
     const v = this.form.getRawValue();
     const dane: DaneWniosku = {
       typ: v.typ,
@@ -148,16 +159,37 @@ export class Formularz implements OnInit {
       kwota: this.wymagaKwoty() ? v.kwota : null,
       dataOd: this.wymagaOkresu() ? v.okres.dataOd : null,
       dataDo: this.wymagaOkresu() ? v.okres.dataDo : null,
-      zalaczniki: v.zalaczniki.filter((z) => z.trim()),
+      zalaczniki: v.zalaczniki.map((z) => z.trim()).filter(Boolean),
     };
-    const id = this.id();
-    if (id) {
-      this.service.aktualizuj(id, dane, zloz);
-      this.router.navigate(['/wnioski', id]);
-    } else {
-      const w = this.service.utworz(dane, zloz);
+    this.zapisywanie.set(true);
+    this.bladSerwera.set(null);
+    try {
+      const id = this.id();
+      const w = id ? await this.service.aktualizuj(id, dane, zloz) : await this.service.utworz(dane, zloz);
       this.router.navigate(['/wnioski', w.id]);
+    } catch (e) {
+      const blad = e as BladApi;
+      this.bladSerwera.set(blad);
+      this.oznaczBledySerwera(blad);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } finally {
+      this.zapisywanie.set(false);
     }
+  }
+
+  /** Przypina błędy walidacji z serwera do odpowiednich pól formularza. */
+  private oznaczBledySerwera(blad: BladApi): void {
+    for (const { pole, komunikat } of blad.szczegoly ?? []) {
+      const sciezka = pole === 'dataOd' || pole === 'dataDo' ? `okres.${pole}` : pole;
+      const c = this.form.get(sciezka);
+      if (!c) continue;
+      c.setErrors({ ...c.errors, serwer: komunikat });
+      c.markAsTouched();
+    }
+  }
+
+  protected bladSerweraPola(sciezka: string): string | null {
+    return (this.form.get(sciezka)?.getError('serwer') as string | undefined) ?? null;
   }
 
   private ustawWalidatory(typ: TypWniosku): void {

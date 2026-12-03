@@ -22,6 +22,8 @@ export class Lista {
   protected readonly filtrTyp = signal<TypWniosku | ''>('');
 
   protected readonly liczniki = this.service.liczbaWgStatusu;
+  protected readonly ladowanie = this.service.ladowanie;
+  protected readonly blad = this.service.blad;
   protected readonly wszystkich = computed(() => this.service.wnioski().length);
 
   protected readonly wnioski = computed(() => {
@@ -39,6 +41,14 @@ export class Lista {
             .includes(fraza)),
     );
   });
+
+  constructor() {
+    this.odswiez();
+  }
+
+  protected odswiez(): void {
+    this.service.zaladuj();
+  }
 
   protected wyczysc(): void {
     this.szukaj.set('');

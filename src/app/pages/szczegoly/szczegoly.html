@@ -1,3 +1,14 @@
+@if (blad(); as b) {
+  <div class="alert" role="alert">
+    <strong>{{ b.message }}</strong>
+    @if (b.szczegoly.length) {
+      <ul>
+        @for (s of b.szczegoly; track $index) { <li>{{ s.komunikat }}</li> }
+      </ul>
+    }
+  </div>
+}
+
 @if (wniosek(); as w) {
   <div class="naglowek">
     <div>
@@ -11,7 +22,7 @@
     <a class="btn" routerLink="/wnioski">← Lista</a>
     @if (w.status === 'szkic') {
       <a class="btn btn-primary" [routerLink]="['/wnioski', w.id, 'edycja']">Edytuj / złóż</a>
-      <button type="button" class="btn btn-danger" (click)="usun()">Usuń</button>
+      <button type="button" class="btn btn-danger" [disabled]="zapisywanie()" (click)="usun()">Usuń</button>
     }
     <button type="button" class="btn" (click)="drukuj()">Drukuj</button>
   </div>
@@ -67,6 +78,7 @@
                 class="btn"
                 [class.btn-primary]="s !== 'odrzucony'"
                 [class.btn-danger]="s === 'odrzucony'"
+                [disabled]="zapisywanie()"
                 (click)="zmienStatus(s)"
               >
                 {{ s === 'odrzucony' ? 'Odrzuć' : s === 'zaakceptowany' ? 'Zaakceptuj' : 'Przyjmij do realizacji' }}
@@ -90,6 +102,8 @@
       </section>
     </div>
   </div>
+} @else if (ladowanie()) {
+  <div class="karta pusto"><p class="hint">Wczytywanie wniosku…</p></div>
 } @else {
   <div class="karta pusto">
     <p>Nie znaleziono wniosku.</p>

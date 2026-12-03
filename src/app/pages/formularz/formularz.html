@@ -4,8 +4,20 @@
 </div>
 
 <form [formGroup]="form" (ngSubmit)="zloz()" novalidate>
-  @if (wyslano && form.invalid) {
+  @if (bladSerwera(); as b) {
+    <div class="alert" role="alert">
+      <strong>{{ b.message }}</strong>
+      @if (b.szczegoly.length) {
+        <ul>
+          @for (s of b.szczegoly; track $index) { <li>{{ s.komunikat }}</li> }
+        </ul>
+      }
+    </div>
+  } @else if (wyslano() && form.invalid) {
     <div class="alert" role="alert">Formularz zawiera błędy. Popraw zaznaczone pola.</div>
+  }
+  @if (wczytywanie()) {
+    <p class="hint">Wczytywanie wniosku…</p>
   }
 
   <fieldset class="karta">
@@ -135,7 +147,9 @@
   </div>
 
   <div class="akcje">
-    <button type="button" class="btn" (click)="zapiszSzkic()">Zapisz szkic</button>
-    <button type="submit" class="btn btn-primary">Złóż wniosek</button>
+    <button type="button" class="btn" [disabled]="zapisywanie() || wczytywanie()" (click)="zapiszSzkic()">Zapisz szkic</button>
+    <button type="submit" class="btn btn-primary" [disabled]="zapisywanie() || wczytywanie()">
+      {{ zapisywanie() ? 'Zapisywanie…' : 'Złóż wniosek' }}
+    </button>
   </div>
 </form>

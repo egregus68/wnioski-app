@@ -1,86 +1,101 @@
-import { Injectable, computed, effect, signal } from '@angular/core';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
 import { DaneWniosku, StatusWniosku, Wniosek } from '../models/wniosek';
 
-const KLUCZ = 'wnioski-app.wnioski';
+const API = '/api/wnioski';
+
+export interface BladPola {
+  pole: string;
+  komunikat: string;
+}
+
+/** Błąd zwrócony przez API, z komunikatem gotowym do wyświetlenia. */
+export class BladApi extends Error {
+  constructor(
+    message: string,
+    readonly kod: number,
+    readonly szczegoly: BladPola[] = [],
+  ) {
+    super(message);
+  }
+}
 
 @Injectable({ providedIn: 'root' })
 export class WnioskiService {
-  private readonly _wnioski = signal<Wniosek[]>(this.wczytaj());
+  private readonly http = inject(HttpClient);
+  private readonly _wnioski = signal<Wniosek[]>([]);
 
+  /** Wnioski pobrane z serwera (pamięć podręczna widoków). */
   readonly wnioski = this._wnioski.asReadonly();
+  readonly ladowanie = signal(false);
+  readonly blad = signal<string | null>(null);
+
   readonly liczbaWgStatusu = computed(() => {
     const wynik: Partial<Record<StatusWniosku, number>> = {};
     for (const w of this._wnioski()) wynik[w.status] = (wynik[w.status] ?? 0) + 1;
     return wynik;
   });
 
-  constructor() {
-    effect(() => localStorage.setItem(KLUCZ, JSON.stringify(this._wnioski())));
+  async zaladuj(): Promise<void> {
+    this.ladowanie.set(true);
+    this.blad.set(null);
+    try {
+      this._wnioski.set(await this.wywolaj(this.http.get<Wniosek[]>(API)));
+    } catch (e) {
+      this.blad.set((e as Error).message);
+    } finally {
+      this.ladowanie.set(false);
+    }
   }
 
-  pobierz(id: string): Wniosek | undefined {
+  /** Zwraca wniosek z pamięci podręcznej, jeśli jest już pobrany. */
+  zPamieci(id: string): Wniosek | undefined {
     return this._wnioski().find((w) => w.id === id);
   }
 
-  utworz(dane: DaneWniosku, zloz: boolean): Wniosek {
-    const teraz = new Date().toISOString();
-    const status: StatusWniosku = zloz ? 'zlozony' : 'szkic';
-    const wniosek: Wniosek = {
-      ...dane,
-      id: crypto.randomUUID(),
-      numer: this.nastepnyNumer(),
-      status,
-      utworzono: teraz,
-      zaktualizowano: teraz,
-      historia: [{ data: teraz, status, komentarz: zloz ? 'Wniosek złożony' : 'Utworzono szkic' }],
-    };
-    this._wnioski.update((lista) => [wniosek, ...lista]);
-    return wniosek;
+  async pobierz(id: string): Promise<Wniosek> {
+    return this.zapamietaj(await this.wywolaj(this.http.get<Wniosek>(`${API}/${id}`)));
   }
 
-  aktualizuj(id: string, dane: DaneWniosku, zloz: boolean): void {
-    const teraz = new Date().toISOString();
-    this.zmien(id, (w) => {
-      const status: StatusWniosku = zloz ? 'zlozony' : w.status;
-      const historia = zloz && w.status === 'szkic'
-        ? [...w.historia, { data: teraz, status, komentarz: 'Wniosek złożony' }]
-        : w.historia;
-      return { ...w, ...dane, status, historia, zaktualizowano: teraz };
-    });
+  async utworz(dane: DaneWniosku, zloz: boolean): Promise<Wniosek> {
+    return this.zapamietaj(await this.wywolaj(this.http.post<Wniosek>(API, { dane, zloz })));
   }
 
-  zmienStatus(id: string, status: StatusWniosku, komentarz: string): void {
-    const teraz = new Date().toISOString();
-    this.zmien(id, (w) => ({
-      ...w,
-      status,
-      zaktualizowano: teraz,
-      historia: [...w.historia, { data: teraz, status, komentarz }],
-    }));
+  async aktualizuj(id: string, dane: DaneWniosku, zloz: boolean): Promise<Wniosek> {
+    return this.zapamietaj(await this.wywolaj(this.http.put<Wniosek>(`${API}/${id}`, { dane, zloz })));
   }
 
-  usun(id: string): void {
+  async zmienStatus(id: string, status: StatusWniosku, komentarz: string): Promise<Wniosek> {
+    return this.zapamietaj(
+      await this.wywolaj(this.http.post<Wniosek>(`${API}/${id}/status`, { status, komentarz })),
+    );
+  }
+
+  async usun(id: string): Promise<void> {
+    await this.wywolaj(this.http.delete<void>(`${API}/${id}`));
     this._wnioski.update((lista) => lista.filter((w) => w.id !== id));
   }
 
-  private zmien(id: string, fn: (w: Wniosek) => Wniosek): void {
-    this._wnioski.update((lista) => lista.map((w) => (w.id === id ? fn(w) : w)));
+  private zapamietaj(w: Wniosek): Wniosek {
+    this._wnioski.update((lista) => {
+      const bez = lista.filter((x) => x.id !== w.id);
+      return [w, ...bez].sort((a, b) => b.zaktualizowano.localeCompare(a.zaktualizowano));
+    });
+    return w;
   }
 
-  private nastepnyNumer(): string {
-    const rok = new Date().getFullYear();
-    const max = this._wnioski()
-      .map((w) => w.numer.match(/^WN\/(\d+)\/(\d{4})$/))
-      .filter((m) => m && Number(m[2]) === rok)
-      .reduce((acc, m) => Math.max(acc, Number(m![1])), 0);
-    return `WN/${String(max + 1).padStart(4, '0')}/${rok}`;
-  }
-
-  private wczytaj(): Wniosek[] {
+  private async wywolaj<T>(zadanie: Parameters<typeof firstValueFrom<T>>[0]): Promise<T> {
     try {
-      return JSON.parse(localStorage.getItem(KLUCZ) ?? '[]') as Wniosek[];
-    } catch {
-      return [];
+      return await firstValueFrom(zadanie);
+    } catch (e) {
+      if (e instanceof HttpErrorResponse) {
+        const body = e.error as { blad?: string; szczegoly?: BladPola[] } | null;
+        if (e.status === 0 || ([502, 503, 504].includes(e.status) && !body?.blad))
+          throw new BladApi('Brak połączenia z serwerem. Sprawdź, czy API jest uruchomione.', e.status);
+        throw new BladApi(body?.blad ?? `Błąd serwera (${e.status}).`, e.status, body?.szczegoly ?? []);
+      }
+      throw e;
     }
   }
 }
